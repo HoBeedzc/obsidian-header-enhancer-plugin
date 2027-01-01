@@ -25,6 +25,9 @@ export function getNextNumber(
 }
 
 const HEADER_NUMBER_PATTERN = /^(\d+(?:[.,\-\/]\d+)*)\s+/;
+// Number Headings can put punctuation between a dotted number and its title.
+// Only consume a second prefix if it repeats the first one (e.g. "1.1 1.1- ").
+const IMPORTED_NUMBER_PATTERN = /^(\d+(?:\.\d+)+)(?:[ \t]+\1)?(?:-|——|\.)[ \t]+(?=\S)/;
 
 export function isNeedInsertNumber(text: string, splitor: string): boolean {
 	// '## header' true
@@ -34,6 +37,8 @@ export function isNeedInsertNumber(text: string, splitor: string): boolean {
 	if (!match) return false;
 
 	const contentAfterHash = match[2];
+
+	if (IMPORTED_NUMBER_PATTERN.test(contentAfterHash)) return false;
 
 	if (splitor == " ") {
 		// Check if content starts with a number pattern (e.g., "1.1 text" or "1 text")
@@ -57,6 +62,9 @@ export function isNeedUpdateNumber(
 	const contentAfterHash = match[2];
 	let cntNumsStr: string;
 
+	// Normalize the separator even when the sequence number has not changed.
+	if (IMPORTED_NUMBER_PATTERN.test(contentAfterHash)) return true;
+
 	if (splitor == " ") {
 		// Extract the number pattern at the start (e.g., "1.1" from "1.1 header text")
 		const numMatch = contentAfterHash.match(HEADER_NUMBER_PATTERN);
@@ -79,6 +87,8 @@ export function removeHeaderNumber(text: string, splitor: string): string {
 
 	const sharp = match[1];
 	const contentAfterHash = match[2];
+	const imported = contentAfterHash.match(IMPORTED_NUMBER_PATTERN);
+	if (imported) return sharp + " " + contentAfterHash.slice(imported[0].length);
 
 	if (splitor == " ") {
 		// Remove number pattern at the start (e.g., "1.1 " from "1.1 header text")

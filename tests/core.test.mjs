@@ -52,6 +52,33 @@ test("adds a number to an unnumbered heading", () => {
 	assert.equal(core.setHeaderNumber("## New heading", "1.2", " "), "## 1.2 New heading");
 });
 
+test("migrates punctuation after numbers from Number Headings", () => {
+	for (const separator of ["-", "——", "."]) {
+		for (const splitor of [" ", "\t"]) {
+			const heading = `### 1.1${separator} A  heading`;
+			assert.equal(core.isNeedInsertNumber(heading, splitor), false);
+			assert.equal(core.isNeedUpdateNumber("1.1", heading, splitor), true);
+			assert.equal(core.removeHeaderNumber(heading, splitor), "### A  heading");
+			const updated = core.setHeaderNumber(heading, "1.2", splitor);
+			assert.equal(updated, `### 1.2${splitor}A  heading`);
+			assert.equal(core.isNeedUpdateNumber("1.2", updated, splitor), false);
+		}
+	}
+});
+
+test("removes a duplicated imported number without dropping a numeric title", () => {
+	const heading = "### 1.1 1.1- 234234";
+	assert.equal(core.isNeedUpdateNumber("1.1", heading, " "), true);
+	assert.equal(core.removeHeaderNumber(heading, " "), "### 234234");
+	assert.equal(core.setHeaderNumber(heading, "1.1", " "), "### 1.1 234234");
+});
+
+test("does not treat punctuation within a title as an imported separator", () => {
+	for (const text of ["1.1-release", "1.1.NET", "2026-01-01: Notes", "2026. Notes", "Intro - Notes"]) {
+		assert.equal(core.removeHeaderNumber(`## ${text}`, " "), `## ${text}`);
+	}
+});
+
 test("renumbers headings after inserting a heading in the middle", () => {
 	const headings = [
 		["# 1 Header One", 1],
